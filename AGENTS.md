@@ -1,38 +1,26 @@
-<!-- BEGIN:nextjs-agent-rules -->
+<!-- PROPOSED PROJECT-SPECIFIC SECTION — DO NOT APPLY UNTIL IMPLEMENTATION PLAN IS APPROVED -->
 
-## This is NOT the Next.js you know
+## Burmese Translation QA Studio — Project Rules
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+### Project Identity, Authority & Workflow Order
+- **Project:** Burmese Translation QA Studio (`qa-studio`).
+- **First Module:** Markdown Structure Parity Checker is the first bounded module within Burmese Translation QA Studio (not a separate replacement project). Implement and review one bounded module before deciding subsequent module scope; do not implement validation categories in parallel.
+- **Product Owner:** Depar holds final approval authority over scope, architecture, dependencies, and UI design. AI suggestions remain proposals until Depar confirms them.
+- **Workflow Order:** UI design (supplied by Depar) and UI development must happen before validation-feature implementation. Do not finalize project-specific `AGENTS.md` rules or begin validation-feature coding until the implementation plan is approved.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+### Confirmed Tech Stack & Package Management
+- **Stack:** React, TypeScript, Next.js, Tailwind CSS.
+- **Package Manager (`pnpm` Only):** Use `pnpm` exclusively for all project-authored install, script, and execution instructions. Do not use `npm`, `yarn`, or `bun`. Preserve `pnpm-lock.yaml` in Git.
+- **Scripts:** Always inspect `package.json` before referencing or running scripts. Only use scripts that actually exist (`dev`, `build`, `start`, `lint` in the initial scaffold); do not assume unconfigured scripts (such as `test`) exist.
+- **Dependencies:** Do not install, upgrade, or remove packages without concrete need, clear rationale, and Depar's explicit approval.
 
-<!-- END:nextjs-agent-rules -->
+### Code Quality, Design & Scope Boundaries
+- Prefer idiomatic framework-native capabilities over unnecessary libraries or abstractions.
+- Keep TypeScript strict and code clear, simple, and explainable so Depar can understand and explain every part of the implementation to an interviewer; explain non-obvious code and technical decisions.
+- **UI Design Ownership:** Depar provides the UI design direction. Do not invent or finalize the UI design without Depar's direction and approval.
+- **Confirmed Exclusions:** Keep the existing external CLI unchanged. Exclude Tech Section validation. Exclude database and authentication in the current MVP concept. Do not add unapproved features.
 
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
-
-<!-- BEGIN:nextjs-agent-feedback -->
-
-## Report Next.js feedback
-
-The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
-
-During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
-
-- Crashes, hangs, OOMs, or unexpected slowness
-- Incorrect behavior, output, errors, or diagnostics
-- Missing, unclear, or conflicting documentation
-- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
-
-Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
-
-Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
-
-Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
-
-<!-- END:nextjs-agent-feedback -->
+### Safety, Secrets & Truthfulness
+- Never request, store, output, or commit API keys, tokens, passwords, or secrets in prompts, source control, or documentation.
+- Do not run destructive commands, change dependencies or lockfiles, or modify Git history (commit, push, branch, merge) without explicit authorization.
+- Separate **Confirmed**, **Proposed**, **Open**, and **Needs verification** items clearly. Never claim builds, lints, tests, runtime checks, or file inspections without direct evidence.
