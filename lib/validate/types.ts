@@ -9,3 +9,12 @@ export type Issue = {
   message: string;
   line?: number;
 };
+
+export type ValidateRequest = {
+  source: string;
+  translated: string;
+};
+
+export type ValidateResponse = {
+  issues: Issue[];
+};

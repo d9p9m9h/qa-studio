@@ -1,64 +1,61 @@
-import ValidationStatusPanel, {
-  type ValidationPanelState,
-} from "./components/ValidationStatusPanel";
-
-const initialPanelState: ValidationPanelState = { kind: "idle" };
+import ValidatorForm from "./components/ValidatorForm";
 
 export default function Home() {
   return (
-    <main className="flex w-full flex-1 flex-col bg-zinc-950 px-4 py-10 text-zinc-100 sm:px-6 sm:py-14">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 sm:gap-12">
-        <h1 className="text-xl text-cyan-600 font-semibold tracking-tight sm:text-4xl">
-          QA Studio
-        </h1>
+    <main className="relative flex w-full flex-1 flex-col overflow-hidden bg-zinc-950 px-4 py-10 text-zinc-100 sm:px-6 sm:py-14">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="studio-grid absolute inset-0" />
+        <div className="absolute -top-40 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-3xl" />
+        <div className="absolute -right-24 bottom-0 size-80 rounded-full bg-teal-400/5 blur-3xl" />
+      </div>
 
-        <ValidationStatusPanel state={initialPanelState} />
-
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
-          <div className="flex min-w-0 flex-col gap-2">
-            <label
-              htmlFor="source-markdown"
-              className="text-sm font-medium text-cyan-600"
+      <div className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 sm:gap-10">
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/30 bg-linear-to-br from-cyan-500/20 to-teal-500/5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_24px_-6px_rgba(34,211,238,0.5)]"
             >
-              MD⇩
-            </label>
-            <textarea
-              id="source-markdown"
-              name="sourceMarkdown"
-              rows={16}
-              spellCheck={false}
-              placeholder="Paste the original Markdown here..."
-              className="min-h-72 w-full resize-y rounded-lg border border-zinc-600 bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400"
-            />
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="size-6 text-cyan-300"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 6h10M4 12h7M4 18h5"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M14.5 14.5l2.5 2.5 4-5"
+                />
+              </svg>
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold tracking-[0.3em] text-cyan-400/80 uppercase">
+                Markdown QA Workspace
+              </p>
+              <h1 className="mt-1 bg-linear-to-r from-zinc-50 via-zinc-100 to-zinc-400 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-4xl">
+                QA Studio
+              </h1>
+            </div>
           </div>
+          <p className="max-w-xs text-sm leading-relaxed text-zinc-400 sm:text-right">
+            Compare source and translated Markdown and catch structural drift
+            before it ships.
+          </p>
+        </header>
 
-          <div className="flex min-w-0 flex-col gap-2">
-            <label
-              htmlFor="translated-markdown"
-              className="text-sm font-medium text-cyan-600"
-            >
-              MD⇩
-            </label>
-            <textarea
-              id="translated-markdown"
-              name="translatedMarkdown"
-              rows={16}
-              spellCheck={false}
-              placeholder="Paste the validation Markdown here..."
-              className="min-h-72 w-full resize-y rounded-lg border border-zinc-600 bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400"
-            />
-          </div>
-        </div>
+        <ValidatorForm />
 
-        <div className="flex justify-center">
-          <button
-            type="button"
-            disabled
-            className="rounded-full bg-cyan-600 px-12 py-3 text-base font-semibold text-zinc-900 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Validate
-          </button>
-        </div>
+        <footer className="mt-auto flex flex-col items-center justify-between gap-2 border-t border-zinc-800/70 pt-5 text-[11px] text-zinc-600 sm:flex-row">
+          <span>Runs on demand · nothing is stored</span>
+          <span className="font-mono">Markdown · GFM</span>
+        </footer>
       </div>
     </main>
   );
