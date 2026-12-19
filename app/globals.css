@@ -77,6 +77,51 @@ body {
   }
 }
 
+/* d9p LED dot-matrix loading mark: letters light up one by one. */
+.d9p-letter {
+  opacity: 0.16;
+  animation: d9p-letter-light 2.4s ease-in-out infinite;
+}
+
+.d9p-letter-nine {
+  animation-delay: 0.4s;
+}
+
+.d9p-letter-p {
+  animation-delay: 0.8s;
+}
+
+.d9p-cursor {
+  animation: d9p-cursor-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes d9p-letter-light {
+  0%,
+  12%,
+  100% {
+    opacity: 0.16;
+    filter: none;
+  }
+  28%,
+  68% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 5px rgba(34, 211, 238, 0.85))
+      drop-shadow(0 0 14px rgba(45, 212, 191, 0.55));
+  }
+}
+
+@keyframes d9p-cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.2;
+  }
+}
+
 /* LED sign status panel: dot-matrix text, dark board, glow, ticker motion. */
 .led-board {
   background-color: #050507;
@@ -197,8 +242,17 @@ body {
   .ui-fade-in,
   .led-roll,
   .led-track,
-  .led-loading-dots span {
+  .led-loading-dots span,
+  .d9p-letter,
+  .d9p-cursor {
     animation: none;
+  }
+
+  .d9p-letter {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 5px rgba(34, 211, 238, 0.7))
+      drop-shadow(0 0 12px rgba(45, 212, 191, 0.4));
   }
 
   .led-roll {

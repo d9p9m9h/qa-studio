@@ -1,0 +1,202 @@
+"use client";
+
+import { useState, type KeyboardEvent } from "react";
+import dynamic from "next/dynamic";
+import rehypeSanitize from "rehype-sanitize";
+
+const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
+  ssr: false,
+  loading: () => (
+    <p className="px-4 py-6 text-sm text-zinc-500">Loading editor...</p>
+  ),
+});
+
+type MarkdownEditorPanelProps = {
+  source: string;
+  translated: string;
+  isDisabled: boolean;
+  onApply: (target: "source" | "translated", value: string) => void;
+};
+
+type DraftTarget = "source" | "translated";
+
+const LOAD_BUTTON_CLASS =
+  "inline-flex items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/5 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:border-cyan-400/70 hover:bg-cyan-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-40";
+
+const APPLY_BUTTON_CLASS =
+  "inline-flex items-center justify-center rounded-full bg-linear-to-r from-cyan-400 via-cyan-500 to-teal-400 px-6 py-2 text-sm font-bold text-zinc-950 shadow-[0_0_24px_-8px_rgba(34,211,238,0.75)] transition-all hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6 15l6-6 6 6" />
+    </svg>
+  );
+}
+
+function TerminalIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className="size-4 shrink-0 text-cyan-300"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5 7l4 4-4 4M12 15h7"
+      />
+    </svg>
+  );
+}
+
+export default function MarkdownEditorPanel({
+  source,
+  translated,
+  isDisabled,
+  onApply,
+}: MarkdownEditorPanelProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null);
+
+  function handleLoad(target: DraftTarget) {
+    setDraft(target === "source" ? source : translated);
+    setDraftTarget(target);
+  }
+
+  function handleApply() {
+    if (draftTarget === null || isDisabled) return;
+    onApply(draftTarget, draft);
+  }
+
+  // Keep Ctrl/Cmd+Enter inside the draft editor from reaching any outer
+  // validation shortcut. Editor shortcuts are handled on the textarea itself.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.stopPropagation();
+    }
+  }
+
+  const targetLabel =
+    draftTarget === "source"
+      ? "Source"
+      : draftTarget === "translated"
+        ? "Translated"
+        : null;
+
+  return (
+    <section
+      aria-label="Markdown Draft Editor"
+      className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 shadow-xl shadow-black/25"
+      onKeyDown={handleKeyDown}
+    >
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-controls="markdown-draft-panel"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-zinc-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400 sm:px-5"
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <TerminalIcon />
+          <span className="truncate text-sm font-semibold text-zinc-100">
+            Markdown Draft Editor
+          </span>
+          <span className="hidden text-[11px] text-zinc-500 sm:inline">
+            Load → Edit → Apply
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-zinc-400 uppercase">
+          {isOpen ? "Close" : "Open"}
+          <ChevronIcon open={isOpen} />
+        </span>
+      </button>
+
+      <div
+        id="markdown-draft-panel"
+        hidden={!isOpen}
+        className="border-t border-zinc-800/80 p-4 sm:p-5"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleLoad("source")}
+              disabled={isDisabled}
+              className={LOAD_BUTTON_CLASS}
+            >
+              Load Source
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLoad("translated")}
+              disabled={isDisabled}
+              className={LOAD_BUTTON_CLASS}
+            >
+              Load Translated
+            </button>
+            {targetLabel !== null && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700/80 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-zinc-300">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_currentColor]"
+                />
+                Editing {targetLabel} Markdown
+              </span>
+            )}
+          </div>
+
+          {draftTarget === null ? (
+            <p className="rounded-xl border border-dashed border-zinc-700/80 bg-zinc-950/40 px-4 py-6 text-center text-sm text-zinc-500">
+              Load Source or Load Translated to start a draft. Nothing changes
+              in the textareas until you apply it.
+            </p>
+          ) : (
+            <div
+              data-color-mode="dark"
+              className="w-full min-w-0 rounded-xl border border-zinc-700/70 bg-zinc-950/70"
+            >
+              <MDEditor
+                value={draft}
+                onChange={(v) => setDraft(v ?? "")}
+                preview="edit"
+                height={360}
+                disabled={isDisabled}
+                commandsFilter={(command) =>
+                  command.name === "live" ? false : command
+                }
+                previewOptions={{ rehypePlugins: [[rehypeSanitize]] }}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-zinc-500">
+              Apply replaces only the selected Markdown textarea. The panel
+              stays open with your draft.
+            </p>
+            <button
+              type="button"
+              onClick={handleApply}
+              disabled={isDisabled || draftTarget === null}
+              className={APPLY_BUTTON_CLASS}
+            >
+              Apply{targetLabel !== null ? ` to ${targetLabel}` : ""}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

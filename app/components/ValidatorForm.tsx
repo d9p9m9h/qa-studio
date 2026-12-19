@@ -6,6 +6,8 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
+import MarkdownEditorPanel from "./MarkdownEditorPanel";
+import ValidationLoading from "./ValidationLoading";
 import ValidationStatusPanel, {
   type ValidationPanelState,
 } from "./ValidationStatusPanel";
@@ -414,6 +416,15 @@ export default function ValidatorForm() {
     resetResult();
   }
 
+  function handleApplyDraft(target: Side, value: string) {
+    if (target === "source") {
+      setSource(value);
+    } else {
+      setTranslated(value);
+    }
+    resetResult();
+  }
+
   const errorCount = issues.filter(
     (issue) => issue.level === "error",
   ).length;
@@ -511,227 +522,231 @@ export default function ValidatorForm() {
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-        <div
-          onDragOver={(event) => handleDragOver(event, "source")}
-          onDragLeave={handleDragLeave}
-          onDrop={(event) => handleDrop(event, "source")}
-          className={`${CARD_BASE} ${
-            dropTarget === "source" ? CARD_DRAG : CARD_IDLE
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <label
-                htmlFor="source-markdown"
-                className="inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-xs font-semibold tracking-wide text-cyan-300"
-              >
-                MD⇩
-              </label>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-zinc-100">
-                  Source Markdown
-                </span>
-                <span className="text-[11px] text-zinc-500">
-                  Original document
-                </span>
+      {status.kind === "loading" ? (
+        <ValidationLoading />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+          <div
+            onDragOver={(event) => handleDragOver(event, "source")}
+            onDragLeave={handleDragLeave}
+            onDrop={(event) => handleDrop(event, "source")}
+            className={`${CARD_BASE} ${
+              dropTarget === "source" ? CARD_DRAG : CARD_IDLE
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <label
+                  htmlFor="source-markdown"
+                  className="inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-xs font-semibold tracking-wide text-cyan-300"
+                >
+                  MD⇩
+                </label>
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold text-zinc-100">
+                    Source Markdown
+                  </span>
+                  <span className="text-[11px] text-zinc-500">
+                    Original document
+                  </span>
+                </div>
               </div>
-            </div>
-            <span
-              className={`font-mono text-[11px] tabular-nums ${getCountClass(source.length)}`}
-            >
-              {source.length.toLocaleString()} /{" "}
-              {MAX_CHARS.toLocaleString()}
-            </span>
-          </div>
-
-          <textarea
-            id="source-markdown"
-            name="sourceMarkdown"
-            rows={16}
-            spellCheck={false}
-            placeholder="Paste the original Markdown here..."
-            value={source}
-            onChange={handleSourceChange}
-            onKeyDown={handleKeyDown}
-            className={TEXTAREA_CLASS}
-          />
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              id="source-file"
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              onChange={(event) => handleFileChange(event, "source")}
-              className="peer sr-only"
-            />
-            <label htmlFor="source-file" className={UPLOAD_LABEL_CLASS}>
-              <UploadIcon />
-              Upload .md
-            </label>
-            <span
-              className={`inline-flex min-w-0 items-center gap-1.5 truncate text-xs ${
-                sourceFileName === null ? "text-zinc-500" : "text-zinc-200"
-              }`}
-            >
-              {sourceFileName !== null && <FileIcon />}
-              <span className="truncate">
-                {sourceFileName ?? "No file chosen"}
-              </span>
-            </span>
-            {(source !== "" || sourceFileName !== null) && (
-              <button
-                type="button"
-                onClick={() => handleClear("source")}
-                aria-label="Clear source Markdown"
-                className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              <span
+                className={`font-mono text-[11px] tabular-nums ${getCountClass(source.length)}`}
               >
-                <CloseIcon />
-                Clear
-              </button>
+                {source.length.toLocaleString()} /{" "}
+                {MAX_CHARS.toLocaleString()}
+              </span>
+            </div>
+
+            <textarea
+              id="source-markdown"
+              name="sourceMarkdown"
+              rows={16}
+              spellCheck={false}
+              placeholder="Paste the original Markdown here..."
+              value={source}
+              onChange={handleSourceChange}
+              onKeyDown={handleKeyDown}
+              className={TEXTAREA_CLASS}
+            />
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                id="source-file"
+                type="file"
+                accept=".md,.markdown,text/markdown"
+                onChange={(event) => handleFileChange(event, "source")}
+                className="peer sr-only"
+              />
+              <label htmlFor="source-file" className={UPLOAD_LABEL_CLASS}>
+                <UploadIcon />
+                Upload .md
+              </label>
+              <span
+                className={`inline-flex min-w-0 items-center gap-1.5 truncate text-xs ${
+                  sourceFileName === null ? "text-zinc-500" : "text-zinc-200"
+                }`}
+              >
+                {sourceFileName !== null && <FileIcon />}
+                <span className="truncate">
+                  {sourceFileName ?? "No file chosen"}
+                </span>
+              </span>
+              {(source !== "" || sourceFileName !== null) && (
+                <button
+                  type="button"
+                  onClick={() => handleClear("source")}
+                  aria-label="Clear source Markdown"
+                  className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  <CloseIcon />
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {sourceFileError !== null && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              >
+                <AlertIcon />
+                {sourceFileError}
+              </p>
+            )}
+            {sourceTooLong && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              >
+                <AlertIcon />
+                Source Markdown exceeds the {MAX_CHARS.toLocaleString()}{" "}
+                character limit.
+              </p>
+            )}
+
+            {dropTarget === "source" && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-cyan-400/70 bg-zinc-950/85 text-sm font-semibold text-cyan-300 backdrop-blur-sm"
+              >
+                Drop Markdown file to load
+              </div>
             )}
           </div>
 
-          {sourceFileError !== null && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              <AlertIcon />
-              {sourceFileError}
-            </p>
-          )}
-          {sourceTooLong && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              <AlertIcon />
-              Source Markdown exceeds the {MAX_CHARS.toLocaleString()}{" "}
-              character limit.
-            </p>
-          )}
-
-          {dropTarget === "source" && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-cyan-400/70 bg-zinc-950/85 text-sm font-semibold text-cyan-300 backdrop-blur-sm"
-            >
-              Drop Markdown file to load
-            </div>
-          )}
-        </div>
-
-        <div
-          onDragOver={(event) => handleDragOver(event, "translated")}
-          onDragLeave={handleDragLeave}
-          onDrop={(event) => handleDrop(event, "translated")}
-          className={`${CARD_BASE} ${
-            dropTarget === "translated" ? CARD_DRAG : CARD_IDLE
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <label
-                htmlFor="translated-markdown"
-                className="inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-xs font-semibold tracking-wide text-cyan-300"
-              >
-                MD⇩
-              </label>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-zinc-100">
-                  Translated Markdown
-                </span>
-                <span className="text-[11px] text-zinc-500">
-                  Document to validate
-                </span>
+          <div
+            onDragOver={(event) => handleDragOver(event, "translated")}
+            onDragLeave={handleDragLeave}
+            onDrop={(event) => handleDrop(event, "translated")}
+            className={`${CARD_BASE} ${
+              dropTarget === "translated" ? CARD_DRAG : CARD_IDLE
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <label
+                  htmlFor="translated-markdown"
+                  className="inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-xs font-semibold tracking-wide text-cyan-300"
+                >
+                  MD⇩
+                </label>
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold text-zinc-100">
+                    Translated Markdown
+                  </span>
+                  <span className="text-[11px] text-zinc-500">
+                    Document to validate
+                  </span>
+                </div>
               </div>
-            </div>
-            <span
-              className={`font-mono text-[11px] tabular-nums ${getCountClass(translated.length)}`}
-            >
-              {translated.length.toLocaleString()} /{" "}
-              {MAX_CHARS.toLocaleString()}
-            </span>
-          </div>
-
-          <textarea
-            id="translated-markdown"
-            name="translatedMarkdown"
-            rows={16}
-            spellCheck={false}
-            placeholder="Paste the validation Markdown here..."
-            value={translated}
-            onChange={handleTranslatedChange}
-            onKeyDown={handleKeyDown}
-            className={TEXTAREA_CLASS}
-          />
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              id="translated-file"
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              onChange={(event) => handleFileChange(event, "translated")}
-              className="peer sr-only"
-            />
-            <label htmlFor="translated-file" className={UPLOAD_LABEL_CLASS}>
-              <UploadIcon />
-              Upload .md
-            </label>
-            <span
-              className={`inline-flex min-w-0 items-center gap-1.5 truncate text-xs ${
-                translatedFileName === null ? "text-zinc-500" : "text-zinc-200"
-              }`}
-            >
-              {translatedFileName !== null && <FileIcon />}
-              <span className="truncate">
-                {translatedFileName ?? "No file chosen"}
-              </span>
-            </span>
-            {(translated !== "" || translatedFileName !== null) && (
-              <button
-                type="button"
-                onClick={() => handleClear("translated")}
-                aria-label="Clear translated Markdown"
-                className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              <span
+                className={`font-mono text-[11px] tabular-nums ${getCountClass(translated.length)}`}
               >
-                <CloseIcon />
-                Clear
-              </button>
+                {translated.length.toLocaleString()} /{" "}
+                {MAX_CHARS.toLocaleString()}
+              </span>
+            </div>
+
+            <textarea
+              id="translated-markdown"
+              name="translatedMarkdown"
+              rows={16}
+              spellCheck={false}
+              placeholder="Paste the validation Markdown here..."
+              value={translated}
+              onChange={handleTranslatedChange}
+              onKeyDown={handleKeyDown}
+              className={TEXTAREA_CLASS}
+            />
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                id="translated-file"
+                type="file"
+                accept=".md,.markdown,text/markdown"
+                onChange={(event) => handleFileChange(event, "translated")}
+                className="peer sr-only"
+              />
+              <label htmlFor="translated-file" className={UPLOAD_LABEL_CLASS}>
+                <UploadIcon />
+                Upload .md
+              </label>
+              <span
+                className={`inline-flex min-w-0 items-center gap-1.5 truncate text-xs ${
+                  translatedFileName === null ? "text-zinc-500" : "text-zinc-200"
+                }`}
+              >
+                {translatedFileName !== null && <FileIcon />}
+                <span className="truncate">
+                  {translatedFileName ?? "No file chosen"}
+                </span>
+              </span>
+              {(translated !== "" || translatedFileName !== null) && (
+                <button
+                  type="button"
+                  onClick={() => handleClear("translated")}
+                  aria-label="Clear translated Markdown"
+                  className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  <CloseIcon />
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {translatedFileError !== null && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              >
+                <AlertIcon />
+                {translatedFileError}
+              </p>
+            )}
+            {translatedTooLong && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              >
+                <AlertIcon />
+                Translated Markdown exceeds the {MAX_CHARS.toLocaleString()}{" "}
+                character limit.
+              </p>
+            )}
+
+            {dropTarget === "translated" && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-cyan-400/70 bg-zinc-950/85 text-sm font-semibold text-cyan-300 backdrop-blur-sm"
+              >
+                Drop Markdown file to load
+              </div>
             )}
           </div>
-
-          {translatedFileError !== null && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              <AlertIcon />
-              {translatedFileError}
-            </p>
-          )}
-          {translatedTooLong && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              <AlertIcon />
-              Translated Markdown exceeds the {MAX_CHARS.toLocaleString()}{" "}
-              character limit.
-            </p>
-          )}
-
-          {dropTarget === "translated" && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-cyan-400/70 bg-zinc-950/85 text-sm font-semibold text-cyan-300 backdrop-blur-sm"
-            >
-              Drop Markdown file to load
-            </div>
-          )}
         </div>
-      </div>
+      )}
 
       <div className="flex flex-col items-center gap-3">
         <button
@@ -754,6 +769,13 @@ export default function ValidatorForm() {
           <span>to validate · or drop a .md file onto a panel</span>
         </p>
       </div>
+
+      <MarkdownEditorPanel
+        source={source}
+        translated={translated}
+        isDisabled={status.kind === "loading"}
+        onApply={handleApplyDraft}
+      />
     </div>
   );
 }
