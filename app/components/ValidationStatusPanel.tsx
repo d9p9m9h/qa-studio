@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 export type ValidationPanelState =
   | { kind: "idle" }
@@ -94,7 +94,7 @@ function getLedLayout(text: string): {
   return { copies, durationSeconds };
 }
 
-export default function ValidationStatusPanel({
+function ValidationStatusPanel({
   state,
 }: {
   state: ValidationPanelState;
@@ -155,3 +155,5 @@ export default function ValidationStatusPanel({
     </section>
   );
 }
+
+export default memo(ValidationStatusPanel);

@@ -1,14 +1,72 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import dynamic from "next/dynamic";
-import rehypeSanitize from "rehype-sanitize";
+import type { MDEditorProps } from "@uiw/react-md-editor";
 
-const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
-  ssr: false,
-  loading: () => (
-    <p className="px-4 py-6 text-sm text-zinc-500">Loading editor...</p>
-  ),
+type SanitizedEditorProps = Omit<MDEditorProps, "previewOptions">;
+
+// Load the heavy editor and sanitizer only after the draft is first rendered.
+const MDEditor = dynamic(
+  async () => {
+    const [{ default: Editor }, { default: rehypeSanitize }] =
+      await Promise.all([
+        import("@uiw/react-md-editor"),
+        import("rehype-sanitize"),
+      ]);
+
+    return function SanitizedEditor(props: SanitizedEditorProps) {
+      return (
+        <Editor
+          {...props}
+          previewOptions={{ rehypePlugins: [[rehypeSanitize]] }}
+        />
+      );
+    };
+  },
+  {
+    ssr: false,
+    loading: () => (
+      <p className="px-4 py-6 text-sm text-zinc-500">Loading editor...</p>
+    ),
+  },
+);
+
+const filterCommands: NonNullable<MDEditorProps["commandsFilter"]> = (
+  command,
+) => (command.name === "live" ? false : command);
+
+// Memoized so typing in the page textareas does not re-render the editor
+// while the panel keeps its own draft open.
+const EditorSurface = memo(function EditorSurface({
+  draft,
+  isDisabled,
+  onDraftChange,
+}: {
+  draft: string;
+  isDisabled: boolean;
+  onDraftChange: (value: string) => void;
+}) {
+  return (
+    <div
+      data-color-mode="dark"
+      className="w-full min-w-0 rounded-xl border border-zinc-700/70 bg-zinc-950/70"
+    >
+      <MDEditor
+        value={draft}
+        onChange={onDraftChange}
+        preview="edit"
+        height={360}
+        disabled={isDisabled}
+        commandsFilter={filterCommands}
+      />
+    </div>
+  );
 });
 
 type MarkdownEditorPanelProps = {
@@ -79,6 +137,10 @@ export default function MarkdownEditorPanel({
     if (draftTarget === null || isDisabled) return;
     onApply(draftTarget, draft);
   }
+
+  const handleDraftChange = useCallback((value: string) => {
+    setDraft(value ?? "");
+  }, []);
 
   // Keep Ctrl/Cmd+Enter inside the draft editor from reaching any outer
   // validation shortcut. Editor shortcuts are handled on the textarea itself.
@@ -163,22 +225,11 @@ export default function MarkdownEditorPanel({
               in the textareas until you apply it.
             </p>
           ) : (
-            <div
-              data-color-mode="dark"
-              className="w-full min-w-0 rounded-xl border border-zinc-700/70 bg-zinc-950/70"
-            >
-              <MDEditor
-                value={draft}
-                onChange={(v) => setDraft(v ?? "")}
-                preview="edit"
-                height={360}
-                disabled={isDisabled}
-                commandsFilter={(command) =>
-                  command.name === "live" ? false : command
-                }
-                previewOptions={{ rehypePlugins: [[rehypeSanitize]] }}
-              />
-            </div>
+            <EditorSurface
+              draft={draft}
+              isDisabled={isDisabled}
+              onDraftChange={handleDraftChange}
+            />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
