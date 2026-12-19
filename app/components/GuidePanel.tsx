@@ -9,7 +9,11 @@ import type { PluggableList } from "unified";
 import markdownGuide from "@/content/guides/markdown-syntax-guide.md";
 import diagramGuide from "@/content/guides/diagram-syntax-guide.md";
 import rehypeD2Blocks, { D2_BLOCK_CLASS } from "@/lib/diagrams/rehypeD2Blocks";
+import rehypeMermaidBlocks, {
+  MERMAID_BLOCK_CLASS,
+} from "@/lib/diagrams/rehypeMermaidBlocks";
 import D2DiagramBlock from "./D2DiagramBlock";
+import MermaidDiagramBlock from "./MermaidDiagramBlock";
 import { GUIDE_TABS, GUIDE_TITLES, type GuideId } from "./guide-catalog";
 
 // The Markdown text is imported at build time and this module is only loaded
@@ -21,16 +25,18 @@ const GUIDE_SOURCES: Record<GuideId, string> = {
 };
 
 // Hoisted so the plugin list keeps the same identity on every render.
-// rehype-sanitize runs first; rehypeD2Blocks then replaces d2 code blocks
-// before the preview's built-in rehype-prism-plus plugin runs last.
+// rehype-sanitize runs first; the diagram plugins then replace d2 and mermaid
+// code blocks before the preview's built-in rehype-prism-plus plugin runs last.
 const REHYPE_PLUGINS: PluggableList = [
   [rehypeSanitize],
   [rehypeD2Blocks],
+  [rehypeMermaidBlocks],
 ];
 
 type GuidePreProps = React.ComponentPropsWithoutRef<"pre"> & {
   node?: unknown;
   "data-d2-title"?: string;
+  "data-mermaid-title"?: string;
 };
 
 function textOf(value: ReactNode): string {
@@ -44,17 +50,25 @@ function GuidePre({
   className,
   children,
   "data-d2-title": d2Title,
+  "data-mermaid-title": mermaidTitle,
   ...props
 }: GuidePreProps) {
   // react-markdown passes the hast node; it must not reach the DOM element.
   void node;
-  const isD2Block =
-    className?.split(/\s+/).includes(D2_BLOCK_CLASS) ?? false;
-  if (isD2Block) {
+  const classTokens = className?.split(/\s+/) ?? [];
+  if (classTokens.includes(D2_BLOCK_CLASS)) {
     return (
       <D2DiagramBlock
         source={textOf(children)}
         title={typeof d2Title === "string" ? d2Title : undefined}
+      />
+    );
+  }
+  if (classTokens.includes(MERMAID_BLOCK_CLASS)) {
+    return (
+      <MermaidDiagramBlock
+        source={textOf(children)}
+        title={typeof mermaidTitle === "string" ? mermaidTitle : undefined}
       />
     );
   }
@@ -175,8 +189,8 @@ export default function GuidePanel({
 
       {guideId === "diagram" && (
         <p className="border-t border-zinc-800/80 px-4 py-2.5 text-[11px] text-zinc-500 sm:px-6">
-          D2 blocks render as diagrams in your browser. Mermaid blocks are
-          still shown as plain code.
+          D2 and Mermaid blocks render as diagrams in your browser. Other code
+          blocks stay as plain code.
         </p>
       )}
     </section>
