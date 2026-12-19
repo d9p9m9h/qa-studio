@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import MarkdownPreview, {
   type MarkdownPreviewProps,
 } from "@uiw/react-markdown-preview";
@@ -83,6 +83,22 @@ const GUIDE_COMPONENTS: NonNullable<MarkdownPreviewProps["components"]> = {
   pre: GuidePre,
 };
 
+const GuideContent = memo(function GuideContent({
+  guideId,
+}: {
+  guideId: GuideId;
+}) {
+  return (
+    <MarkdownPreview
+      source={GUIDE_SOURCES[guideId]}
+      rehypePlugins={REHYPE_PLUGINS}
+      components={GUIDE_COMPONENTS}
+      wrapperElement={{ "data-color-mode": "dark" }}
+      className="guide-preview"
+    />
+  );
+});
+
 function BackIcon() {
   return (
     <svg
@@ -114,6 +130,11 @@ export default function GuidePanel({
   onClose,
 }: GuidePanelProps) {
   const panelRef = useRef<HTMLElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = () => {
+    setIsFullscreen((prev) => !prev);
+  };
 
   // Move keyboard focus into the preview when it appears so Escape and Tab
   // work right away, without scrolling the page on mount.
@@ -125,11 +146,17 @@ export default function GuidePanel({
     <section
       ref={panelRef}
       tabIndex={-1}
-      aria-label="Guide preview"
+      aria-label={isFullscreen ? "Guide preview (fullscreen)" : "Guide preview"}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key === "Escape") {
+          if (isFullscreen) {
+            setIsFullscreen(false);
+          } else {
+            onClose();
+          }
+        }
       }}
-      className="overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/50 shadow-xl shadow-black/25 backdrop-blur-sm focus:outline-none"
+      className={`overflow-hidden border border-zinc-800/80 bg-zinc-900/50 shadow-xl shadow-black/25 backdrop-blur-sm focus:outline-none ${isFullscreen ? "fixed inset-0 z-50 rounded-none max-h-none w-full h-full border-none bg-zinc-900/95" : "rounded-2xl border-none"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
@@ -175,16 +202,20 @@ export default function GuidePanel({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-pressed={isFullscreen}
+          aria-label={isFullscreen ? "Kyway mya thit pae (Exit fullscreen)" : "Kyway mya hlut (Fullscreen)"}
+          className="shrink-0 rounded-full border border-zinc-700/70 bg-zinc-950/60 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-cyan-400/60 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
+        >
+          {isFullscreen ? "⛶" : "⛶"}
+        </button>
       </div>
 
-      <div className="studio-scroll max-h-[70vh] overflow-y-auto px-4 py-5 sm:px-6">
-        <MarkdownPreview
-          source={GUIDE_SOURCES[guideId]}
-          rehypePlugins={REHYPE_PLUGINS}
-          components={GUIDE_COMPONENTS}
-          wrapperElement={{ "data-color-mode": "dark" }}
-          className="guide-preview"
-        />
+      <div className={`studio-scroll overflow-y-auto px-4 py-5 sm:px-6 ${isFullscreen ? "max-h-[85vh] flex-1" : "max-h-[70vh]"}`}>
+        <GuideContent guideId={guideId} />
       </div>
 
       {guideId === "diagram" && (
