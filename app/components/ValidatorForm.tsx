@@ -294,6 +294,10 @@ export default function ValidatorForm() {
 
   const sourceTooLong = source.length > MAX_CHARS;
   const translatedTooLong = translated.length > MAX_CHARS;
+  // The guide takes over the whole workspace, including the editor footer.
+  // Keep these controls mounted (the draft editor owns local state) and hide
+  // them with the native hidden attribute instead of a display utility class.
+  const guideVisible = activeGuide !== null || loadingGuide !== null;
 
   // Validation and guide preview share the same document area.
   const canValidate =
@@ -821,37 +825,38 @@ export default function ValidatorForm() {
         </div>
       )}
 
-      <div className="flex flex-col items-center gap-3">
-        <button
-          type="button"
-          onClick={handleValidate}
-          disabled={!canValidate}
-          title={
-            activeGuide !== null ? "Close the guide to validate" : undefined
-          }
-          className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-cyan-400 via-cyan-500 to-teal-400 px-12 py-3.5 text-base font-bold text-zinc-950 shadow-[0_0_36px_-8px_rgba(34,211,238,0.75)] transition-all hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-56"
-        >
-          {status.kind === "loading" ? <SpinnerIcon /> : <SparkIcon />}
-          {status.kind === "loading" ? "Validating..." : "Validate"}
-        </button>
-        <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-zinc-500">
-          <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-            Ctrl
-          </kbd>
-          <span>+</span>
-          <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-            Enter
-          </kbd>
-          <span>to validate · or drop a .md file onto a panel</span>
-        </p>
+      <div hidden={guideVisible}>
+        <div className="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            onClick={handleValidate}
+            disabled={!canValidate}
+            className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-cyan-400 via-cyan-500 to-teal-400 px-12 py-3.5 text-base font-bold text-zinc-950 shadow-[0_0_36px_-8px_rgba(34,211,238,0.75)] transition-all hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-56"
+          >
+            {status.kind === "loading" ? <SpinnerIcon /> : <SparkIcon />}
+            {status.kind === "loading" ? "Validating..." : "Validate"}
+          </button>
+          <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-zinc-500">
+            <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+              Ctrl
+            </kbd>
+            <span>+</span>
+            <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+              Enter
+            </kbd>
+            <span>to validate · or drop a .md file onto a panel</span>
+          </p>
+        </div>
       </div>
 
-      <MarkdownEditorPanel
-        source={source}
-        translated={translated}
-        isDisabled={status.kind === "loading"}
-        onApply={handleApplyDraft}
-      />
+      <div hidden={guideVisible}>
+        <MarkdownEditorPanel
+          source={source}
+          translated={translated}
+          isDisabled={status.kind === "loading"}
+          onApply={handleApplyDraft}
+        />
+      </div>
     </div>
   );
 }
