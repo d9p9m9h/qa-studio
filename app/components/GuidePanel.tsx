@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import MarkdownPreview from "@uiw/react-markdown-preview";
+import { useEffect, useRef, type ReactNode } from "react";
+import MarkdownPreview, {
+  type MarkdownPreviewProps,
+} from "@uiw/react-markdown-preview";
 import rehypeSanitize from "rehype-sanitize";
 import type { PluggableList } from "unified";
 import markdownGuide from "@/content/guides/markdown-syntax-guide.md";
 import diagramGuide from "@/content/guides/diagram-syntax-guide.md";
+import rehypeD2Blocks, { D2_BLOCK_CLASS } from "@/lib/diagrams/rehypeD2Blocks";
+import D2DiagramBlock from "./D2DiagramBlock";
 import { GUIDE_TABS, GUIDE_TITLES, type GuideId } from "./guide-catalog";
 
 // The Markdown text is imported at build time and this module is only loaded
@@ -17,7 +21,53 @@ const GUIDE_SOURCES: Record<GuideId, string> = {
 };
 
 // Hoisted so the plugin list keeps the same identity on every render.
-const REHYPE_PLUGINS: PluggableList = [[rehypeSanitize]];
+// rehype-sanitize runs first; rehypeD2Blocks then replaces d2 code blocks
+// before the preview's built-in rehype-prism-plus plugin runs last.
+const REHYPE_PLUGINS: PluggableList = [
+  [rehypeSanitize],
+  [rehypeD2Blocks],
+];
+
+type GuidePreProps = React.ComponentPropsWithoutRef<"pre"> & {
+  node?: unknown;
+  "data-d2-title"?: string;
+};
+
+function textOf(value: ReactNode): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textOf).join("");
+  return "";
+}
+
+function GuidePre({
+  node,
+  className,
+  children,
+  "data-d2-title": d2Title,
+  ...props
+}: GuidePreProps) {
+  // react-markdown passes the hast node; it must not reach the DOM element.
+  void node;
+  const isD2Block =
+    className?.split(/\s+/).includes(D2_BLOCK_CLASS) ?? false;
+  if (isD2Block) {
+    return (
+      <D2DiagramBlock
+        source={textOf(children)}
+        title={typeof d2Title === "string" ? d2Title : undefined}
+      />
+    );
+  }
+  return (
+    <pre className={className} {...props}>
+      {children}
+    </pre>
+  );
+}
+
+const GUIDE_COMPONENTS: NonNullable<MarkdownPreviewProps["components"]> = {
+  pre: GuidePre,
+};
 
 function BackIcon() {
   return (
@@ -117,6 +167,7 @@ export default function GuidePanel({
         <MarkdownPreview
           source={GUIDE_SOURCES[guideId]}
           rehypePlugins={REHYPE_PLUGINS}
+          components={GUIDE_COMPONENTS}
           wrapperElement={{ "data-color-mode": "dark" }}
           className="guide-preview"
         />
@@ -124,8 +175,8 @@ export default function GuidePanel({
 
       {guideId === "diagram" && (
         <p className="border-t border-zinc-800/80 px-4 py-2.5 text-[11px] text-zinc-500 sm:px-6">
-          Diagram blocks are shown as plain code in this preview; D2 and Mermaid
-          rendering is not enabled yet.
+          D2 blocks render as diagrams in your browser. Mermaid blocks are
+          still shown as plain code.
         </p>
       )}
     </section>
