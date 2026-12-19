@@ -1,16 +1,31 @@
 "use client";
 
 import {
+  useCallback,
+  useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
   type KeyboardEvent,
 } from "react";
+import dynamic from "next/dynamic";
+import type { GuideId } from "./guide-catalog";
 import MarkdownEditorPanel from "./MarkdownEditorPanel";
 import ValidationLoading from "./ValidationLoading";
 import ValidationStatusPanel, {
   type ValidationPanelState,
 } from "./ValidationStatusPanel";
+
+// The guide text and Markdown preview are only downloaded when a guide opens.
+const GuidePanel = dynamic(() => import("./GuidePanel"), {
+  ssr: false,
+  loading: () => (
+    <p className="px-4 py-6 text-sm text-zinc-500">Loading guide...</p>
+  ),
+});
+
+const GUIDE_LOADING_MS = 2000;
+const DEFAULT_GUIDE: GuideId = "markdown";
 import { MAX_CHARS, MAX_FILE_BYTES } from "@/lib/validate/limits";
 import type {
   Issue,
@@ -271,16 +286,58 @@ export default function ValidatorForm() {
     null,
   );
   const [dropTarget, setDropTarget] = useState<Side | null>(null);
+  const [activeGuide, setActiveGuide] = useState<GuideId | null>(null);
+  const [loadingGuide, setLoadingGuide] = useState<GuideId | null>(null);
+  const lastGuideRef = useRef<GuideId>(DEFAULT_GUIDE);
+  const activeGuideRef = useRef<GuideId | null>(null);
+  const guideRequestRef = useRef(0);
 
   const sourceTooLong = source.length > MAX_CHARS;
   const translatedTooLong = translated.length > MAX_CHARS;
 
+  // Validation and guide preview share the same document area.
   const canValidate =
     status.kind !== "loading" &&
+    activeGuide === null &&
+    loadingGuide === null &&
     source.trim() !== "" &&
     translated.trim() !== "" &&
     !sourceTooLong &&
     !translatedTooLong;
+
+  // Show the d9p loading panel for at least 2 seconds before the guide appears.
+  const openGuide = useCallback(async (id: GuideId) => {
+    // Clicking the docs entry while the same guide is already open is a no-op.
+    if (id === activeGuideRef.current) return;
+    const request = guideRequestRef.current + 1;
+    guideRequestRef.current = request;
+    lastGuideRef.current = id;
+    activeGuideRef.current = null;
+    setActiveGuide(null);
+    setLoadingGuide(id);
+    // Start fetching the lazy guide chunk while the loading panel is visible.
+    void import("./GuidePanel");
+    await delay(GUIDE_LOADING_MS);
+    if (guideRequestRef.current !== request) return;
+    activeGuideRef.current = id;
+    setLoadingGuide(null);
+    setActiveGuide(id);
+  }, []);
+
+  const handleOpenGuideFromPanel = useCallback(() => {
+    void openGuide(lastGuideRef.current);
+  }, [openGuide]);
+
+  function handleSelectGuide(id: GuideId) {
+    void openGuide(id);
+  }
+
+  const handleCloseGuide = useCallback(() => {
+    guideRequestRef.current += 1;
+    activeGuideRef.current = null;
+    setLoadingGuide(null);
+    setActiveGuide(null);
+  }, []);
 
   // After a result is shown, editing or uploading resets the panel and list.
   function resetResult() {
@@ -432,7 +489,12 @@ export default function ValidatorForm() {
 
   return (
     <div className="flex flex-col gap-6 sm:gap-7">
-      <ValidationStatusPanel state={status} />
+      <ValidationStatusPanel
+        state={status}
+        activeGuide={activeGuide}
+        docsEnabled={status.kind !== "loading" && loadingGuide === null}
+        onOpenGuide={handleOpenGuideFromPanel}
+      />
 
       {status.kind === "complete" && (
         <section
@@ -524,6 +586,17 @@ export default function ValidatorForm() {
 
       {status.kind === "loading" ? (
         <ValidationLoading />
+      ) : loadingGuide !== null ? (
+        <ValidationLoading
+          title="Opening guide..."
+          caption="Loading documentation, please wait."
+        />
+      ) : activeGuide !== null ? (
+        <GuidePanel
+          guideId={activeGuide}
+          onSelectGuide={handleSelectGuide}
+          onClose={handleCloseGuide}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
           <div
@@ -753,6 +826,9 @@ export default function ValidatorForm() {
           type="button"
           onClick={handleValidate}
           disabled={!canValidate}
+          title={
+            activeGuide !== null ? "Close the guide to validate" : undefined
+          }
           className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-cyan-400 via-cyan-500 to-teal-400 px-12 py-3.5 text-base font-bold text-zinc-950 shadow-[0_0_36px_-8px_rgba(34,211,238,0.75)] transition-all hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-56"
         >
           {status.kind === "loading" ? <SpinnerIcon /> : <SparkIcon />}

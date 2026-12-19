@@ -1,4 +1,5 @@
 import { memo, type CSSProperties } from "react";
+import { GUIDE_TITLES, type GuideId } from "./guide-catalog";
 
 export type ValidationPanelState =
   | { kind: "idle" }
@@ -96,12 +97,22 @@ function getLedLayout(text: string): {
 
 function ValidationStatusPanel({
   state,
+  activeGuide,
+  docsEnabled,
+  onOpenGuide,
 }: {
   state: ValidationPanelState;
+  activeGuide: GuideId | null;
+  docsEnabled: boolean;
+  onOpenGuide: () => void;
 }) {
   const { key, tone, text, label, showLoadingDots } =
     getPresentation(state);
-  const { copies, durationSeconds } = getLedLayout(text);
+  // While a guide is open the board shows its name instead of the status text.
+  const displayText = activeGuide === null ? text : GUIDE_TITLES[activeGuide];
+  const displayKey = activeGuide === null ? key : `guide-${activeGuide}`;
+  const { copies, durationSeconds } = getLedLayout(displayText);
+  const targetGuide = activeGuide ?? "markdown";
   const trackStyle: PanelCssVars = {
     "--led-copies": String(copies),
     "--led-duration": `${durationSeconds.toFixed(2)}s`,
@@ -126,33 +137,90 @@ function ValidationStatusPanel({
           {label}
         </span>
       </div>
-      <div
-        role="status"
-        aria-live="polite"
-        className={`led-viewport flex min-h-12 items-center overflow-hidden ${tone}`}
-      >
-        {showLoadingDots && (
-          <span aria-hidden="true" className="led-loading-dots">
-            <span />
-            <span />
-            <span />
-          </span>
-        )}
-        <div key={key} className="led-roll">
-          <div className="led-track" style={trackStyle}>
-            {Array.from({ length: copies }, (_, index) => (
-              <span
-                key={index}
-                className="led-copy"
-                aria-hidden={index === 0 ? undefined : "true"}
-              >
-                <span className="led-text">{text}</span>
-              </span>
-            ))}
+      <div className="group relative">
+        <div
+          role="status"
+          aria-live="polite"
+          className={`led-viewport flex min-h-12 items-center overflow-hidden transition-opacity duration-150 ${tone} ${
+            docsEnabled
+              ? "group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
+              : ""
+          }`}
+        >
+          {showLoadingDots && (
+            <span aria-hidden="true" className="led-loading-dots">
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+          <div key={displayKey} className="led-roll">
+            <div className="led-track" style={trackStyle}>
+              {Array.from({ length: copies }, (_, index) => (
+                <span
+                  key={index}
+                  className="led-copy"
+                  aria-hidden={index === 0 ? undefined : "true"}
+                >
+                  <span className="led-text">{displayText}</span>
+                </span>
+              ))}
+            </div>
           </div>
+        </div>
+
+        {/* Hovering or keyboard-focusing the board replaces the ticker with the docs entry. */}
+        <div
+          className={`pointer-events-none absolute inset-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 opacity-0 transition-opacity duration-150 ${
+            docsEnabled
+              ? "group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100"
+              : ""
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="text-[10px] font-semibold tracking-[0.28em] text-zinc-500 uppercase"
+          >
+            Documentation
+          </span>
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            disabled={!docsEnabled}
+            aria-label={`Open ${GUIDE_TITLES[targetGuide]}`}
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:border-cyan-400/70 hover:bg-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <BookIcon />
+            {activeGuide === null ? "Open guide" : GUIDE_TITLES[activeGuide]}
+            <span
+              aria-hidden="true"
+              className="hidden text-[10px] font-medium tracking-wide text-zinc-500 sm:inline"
+            >
+              Markdown · Diagram
+            </span>
+          </button>
         </div>
       </div>
     </section>
+  );
+}
+
+function BookIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className="size-3.5"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 6.5C10.5 5 8.4 4.5 5 4.5v13c3.4 0 5.5.5 7 2 1.5-1.5 3.6-2 7-2v-13c-3.4 0-5.5.5-7 2zm0 0v13"
+      />
+    </svg>
   );
 }
 

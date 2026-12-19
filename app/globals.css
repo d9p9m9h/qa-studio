@@ -122,6 +122,12 @@ body {
   }
 }
 
+/* Guide preview sits inside the same card surface as the editors. */
+.wmde-markdown.guide-preview {
+  background-color: transparent;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
 /* LED sign status panel: dot-matrix text, dark board, glow, ticker motion. */
 .led-board {
   background-color: #050507;
@@ -156,10 +162,6 @@ body {
   width: max-content;
   animation: led-marquee var(--led-duration, 12s) linear infinite;
   will-change: transform;
-}
-
-.led-board:hover .led-track {
-  animation-play-state: paused;
 }
 
 .led-copy {

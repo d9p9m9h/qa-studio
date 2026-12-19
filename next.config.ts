@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // Guide Markdown is imported as a plain string at build time, so the
+      // preview never needs a runtime network request for its content.
+      "*.md": { type: "text" },
     },
   },
 };

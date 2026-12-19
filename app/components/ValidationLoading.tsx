@@ -1,4 +1,12 @@
-export default function ValidationLoading() {
+type ValidationLoadingProps = {
+  title?: string;
+  caption?: string;
+};
+
+export default function ValidationLoading({
+  title = "Validating Markdown...",
+  caption = "Checking document structure, please wait.",
+}: ValidationLoadingProps = {}) {
   return (
     <div
       aria-hidden="true"
@@ -77,11 +85,9 @@ export default function ValidationLoading() {
 
       <div className="relative flex flex-col items-center gap-1.5 text-center">
         <p className="font-mono text-sm font-semibold tracking-[0.22em] text-cyan-300 uppercase">
-          Validating Markdown...
+          {title}
         </p>
-        <p className="text-xs text-zinc-500">
-          Checking document structure, please wait.
-        </p>
+        <p className="text-xs text-zinc-500">{caption}</p>
       </div>
     </div>
   );
