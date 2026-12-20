@@ -112,7 +112,6 @@ function ValidationStatusPanel({
   const displayText = activeGuide === null ? text : GUIDE_TITLES[activeGuide];
   const displayKey = activeGuide === null ? key : `guide-${activeGuide}`;
   const { copies, durationSeconds } = getLedLayout(displayText);
-  const targetGuide = activeGuide ?? "markdown";
   const trackStyle: PanelCssVars = {
     "--led-copies": String(copies),
     "--led-duration": `${durationSeconds.toFixed(2)}s`,
@@ -177,27 +176,15 @@ function ValidationStatusPanel({
               : ""
           }`}
         >
-          <span
-            aria-hidden="true"
-            className="text-[10px] font-semibold tracking-[0.28em] text-zinc-500 uppercase"
-          >
-            Documentation
-          </span>
           <button
             type="button"
             onClick={onOpenGuide}
             disabled={!docsEnabled}
-            aria-label={`Open ${GUIDE_TITLES[targetGuide]}`}
+            aria-label="Open documents"
             className="inline-flex items-center gap-2 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:border-cyan-400/70 hover:bg-cyan-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <BookIcon />
-            {activeGuide === null ? "Open guide" : GUIDE_TITLES[activeGuide]}
-            <span
-              aria-hidden="true"
-              className="hidden text-[10px] font-medium tracking-wide text-zinc-500 sm:inline"
-            >
-              Markdown · Diagram
-            </span>
+            Documents
           </button>
         </div>
       </div>

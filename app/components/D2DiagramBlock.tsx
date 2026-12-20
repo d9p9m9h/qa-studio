@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useDeferredDiagram } from "@/lib/diagrams/useDeferredDiagram";
 
 type D2DiagramBlockProps = {
   source: string;
@@ -12,6 +11,9 @@ type D2DiagramBlockProps = {
 // Keep huge diagrams at their natural size so they scroll inside their own
 // container instead of widening the guide page.
 const IMG_STYLE = { maxWidth: "none" } as const;
+
+const BUTTON_CLASS =
+  "shrink-0 rounded-full border border-zinc-700/70 bg-zinc-950/60 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-cyan-400/60 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900";
 
 function getImageAlt(title: string | undefined): string {
   const clean = title?.replace(/\s+/g, " ").trim() ?? "";
@@ -37,9 +39,11 @@ type SourceResult = {
   state: DiagramState;
 };
 
+type RenderMode = "source" | "rendered";
+
 export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
   const alt = getImageAlt(title);
-  const { ref: blockRef, visible } = useDeferredDiagram();
+  const [mode, setMode] = useState<RenderMode>("source");
   // The result is keyed by source, so changing source immediately shows the
   // loading state without a synchronous setState inside the effect.
   const [result, setResult] = useState<SourceResult | null>(null);
@@ -49,7 +53,7 @@ export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
       : { status: "loading" };
 
   useEffect(() => {
-    if (!visible) return;
+    if (mode !== "rendered") return;
 
     if (source.trim() === "") {
       const timer = window.setTimeout(
@@ -64,7 +68,7 @@ export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
 
     void (async () => {
       try {
-        // D2 wasm + DOMPurify are only downloaded when a D2 block mounts.
+        // D2 wasm + DOMPurify are only downloaded after Render diagram.
         const [{ renderD2Svg }, { sanitizeSvg, getSvgViewBoxSize }] =
           await Promise.all([
             import("@/lib/diagrams/d2-engine"),
@@ -119,18 +123,54 @@ export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
         objectUrl = null;
       }
     };
-  }, [source, visible]);
+  }, [mode, source]);
+
+  if (mode === "source") {
+    return (
+      <div
+        data-d2-block=""
+        data-d2-state="source"
+        className="my-4 flex flex-col gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+            D2
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setResult(null);
+              setMode("rendered");
+            }}
+            className={BUTTON_CLASS}
+          >
+            Render diagram
+          </button>
+        </div>
+        <pre className="studio-scroll max-w-full overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-3 text-[11px] leading-5 text-zinc-300">
+          <code>{source}</code>
+        </pre>
+      </div>
+    );
+  }
+
+  const showSource = () => {
+    setResult(null);
+    setMode("source");
+  };
 
   if (state.status === "loading") {
     return (
       <div
-        ref={blockRef}
         data-d2-block=""
         data-d2-state="loading"
         aria-busy="true"
-        className="my-4 rounded-xl border border-dashed border-zinc-700/80 bg-zinc-950/40 px-4 py-6 text-center text-xs text-zinc-500"
+        className="my-4 flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-700/80 bg-zinc-950/40 px-4 py-6 text-center text-xs text-zinc-500"
       >
         Rendering D2 diagram...
+        <button type="button" onClick={showSource} className={BUTTON_CLASS}>
+          Show source
+        </button>
       </div>
     );
   }
@@ -138,20 +178,27 @@ export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
   if (state.status === "success") {
     return (
       <div
-        ref={blockRef}
         data-d2-block=""
         data-d2-state="success"
-        className="studio-scroll my-4 max-w-full overflow-x-auto rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3"
+        className="my-4 flex flex-col gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- SVG is rendered to a Blob URL and must not be inlined. */}
-        <img
-          src={state.url}
-          alt={alt}
-          width={state.width ?? undefined}
-          height={state.height ?? undefined}
-          style={IMG_STYLE}
-          className="block h-auto"
-        />
+        <div className="flex justify-end">
+          <button type="button" onClick={showSource} className={BUTTON_CLASS}>
+            Show source
+          </button>
+        </div>
+        <div className="studio-scroll max-w-full overflow-x-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG is rendered to a Blob URL and must not be inlined. */}
+          <img
+            src={state.url}
+            alt={alt}
+            width={state.width ?? undefined}
+            height={state.height ?? undefined}
+            style={IMG_STYLE}
+            decoding="async"
+            className="block h-auto"
+          />
+        </div>
       </div>
     );
   }
@@ -163,11 +210,15 @@ export default function D2DiagramBlock({ source, title }: D2DiagramBlockProps) {
 
   return (
     <div
-      ref={blockRef}
       data-d2-block=""
       data-d2-state={state.status}
       className="my-4 flex flex-col gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3"
     >
+      <div className="flex justify-end">
+        <button type="button" onClick={showSource} className={BUTTON_CLASS}>
+          Show source
+        </button>
+      </div>
       <p role="alert" className="text-xs leading-5 text-red-300">
         {message}
       </p>

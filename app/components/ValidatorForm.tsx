@@ -287,9 +287,13 @@ export default function ValidatorForm() {
   );
   const [dropTarget, setDropTarget] = useState<Side | null>(null);
   const [activeGuide, setActiveGuide] = useState<GuideId | null>(null);
+  // Keep the last guide mounted after it closes so reopening it does not parse
+  // and render the whole Markdown document again.
+  const [mountedGuide, setMountedGuide] = useState<GuideId | null>(null);
   const [loadingGuide, setLoadingGuide] = useState<GuideId | null>(null);
   const lastGuideRef = useRef<GuideId>(DEFAULT_GUIDE);
   const activeGuideRef = useRef<GuideId | null>(null);
+  const mountedGuideRef = useRef<GuideId | null>(null);
   const guideRequestRef = useRef(0);
 
   const sourceTooLong = source.length > MAX_CHARS;
@@ -313,9 +317,20 @@ export default function ValidatorForm() {
   const openGuide = useCallback(async (id: GuideId) => {
     // Clicking the docs entry while the same guide is already open is a no-op.
     if (id === activeGuideRef.current) return;
+    // A guide that is still mounted can reappear immediately without the
+    // loading panel or another Markdown parse.
+    if (mountedGuideRef.current === id) {
+      guideRequestRef.current += 1;
+      activeGuideRef.current = id;
+      setLoadingGuide(null);
+      setActiveGuide(id);
+      return;
+    }
     const request = guideRequestRef.current + 1;
     guideRequestRef.current = request;
     lastGuideRef.current = id;
+    mountedGuideRef.current = id;
+    setMountedGuide(id);
     activeGuideRef.current = null;
     setActiveGuide(null);
     setLoadingGuide(id);
@@ -595,13 +610,7 @@ export default function ValidatorForm() {
           title="Opening guide..."
           caption="Loading documentation, please wait."
         />
-      ) : activeGuide !== null ? (
-        <GuidePanel
-          guideId={activeGuide}
-          onSelectGuide={handleSelectGuide}
-          onClose={handleCloseGuide}
-        />
-      ) : (
+      ) : activeGuide === null ? (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
           <div
             onDragOver={(event) => handleDragOver(event, "source")}
@@ -822,6 +831,17 @@ export default function ValidatorForm() {
               </div>
             )}
           </div>
+        </div>
+      ) : null}
+
+      {mountedGuide !== null && (
+        <div hidden={activeGuide === null}>
+          <GuidePanel
+            guideId={mountedGuide}
+            isActive={activeGuide !== null}
+            onSelectGuide={handleSelectGuide}
+            onClose={handleCloseGuide}
+          />
         </div>
       )}
 

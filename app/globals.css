@@ -128,6 +128,15 @@ body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Offscreen source and diagram blocks skip layout and paint in the guide.
+   The intrinsic-size hint keeps the scrollbar stable before a block renders. */
+.guide-preview pre,
+.guide-preview [data-d2-block],
+.guide-preview [data-mermaid-block] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
 /* LED sign status panel: dot-matrix text, dark board, glow, ticker motion. */
 .led-board {
   background-color: #050507;

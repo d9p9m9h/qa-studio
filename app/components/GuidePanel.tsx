@@ -118,14 +118,54 @@ function BackIcon() {
   );
 }
 
+function FullscreenEnterIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className="size-3.5"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"
+      />
+    </svg>
+  );
+}
+
+function FullscreenExitIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className="size-3.5"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"
+      />
+    </svg>
+  );
+}
+
 type GuidePanelProps = {
   guideId: GuideId;
+  isActive: boolean;
   onSelectGuide: (id: GuideId) => void;
   onClose: () => void;
 };
 
 export default function GuidePanel({
   guideId,
+  isActive,
   onSelectGuide,
   onClose,
 }: GuidePanelProps) {
@@ -136,11 +176,12 @@ export default function GuidePanel({
     setIsFullscreen((prev) => !prev);
   };
 
-  // Move keyboard focus into the preview when it appears so Escape and Tab
-  // work right away, without scrolling the page on mount.
+  // Move keyboard focus into the preview whenever it becomes visible so Escape
+  // and Tab work right away, without scrolling the page on mount.
   useEffect(() => {
+    if (!isActive) return;
     panelRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [isActive]);
 
   return (
     <section
@@ -156,13 +197,16 @@ export default function GuidePanel({
           }
         }
       }}
-      className={`overflow-hidden border border-zinc-800/80 bg-zinc-900/50 shadow-xl shadow-black/25 backdrop-blur-sm focus:outline-none ${isFullscreen ? "fixed inset-0 z-50 rounded-none max-h-none w-full h-full border-none bg-zinc-900/95" : "rounded-2xl border-none"}`}
+      className={`overflow-hidden bg-zinc-900/50 shadow-xl shadow-black/25 backdrop-blur-sm focus:outline-none ${isFullscreen ? "fixed inset-0 z-50 flex flex-col rounded-none border-0 bg-zinc-900/95" : "rounded-2xl border border-zinc-800/80"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setIsFullscreen(false);
+              onClose();
+            }}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-700/70 bg-zinc-950/60 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-cyan-400/60 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
           >
             <BackIcon />
@@ -206,22 +250,28 @@ export default function GuidePanel({
         <button
           type="button"
           onClick={toggleFullscreen}
-          aria-pressed={isFullscreen}
-          aria-label={isFullscreen ? "Kyway mya thit pae (Exit fullscreen)" : "Kyway mya hlut (Fullscreen)"}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           className="shrink-0 rounded-full border border-zinc-700/70 bg-zinc-950/60 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-cyan-400/60 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
         >
-          {isFullscreen ? "⛶" : "⛶"}
+          {isFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
         </button>
       </div>
 
-      <div className={`studio-scroll overflow-y-auto px-4 py-5 sm:px-6 ${isFullscreen ? "max-h-[85vh] flex-1" : "max-h-[70vh]"}`}>
+      {/* Keyed by guide so switching guides resets the scroll position and
+          remounts the preview (blocks return to source); closing and reopening
+          the same guide keeps the memoized subtree. */}
+      <div
+        key={guideId}
+        className={`studio-scroll overflow-y-auto px-4 py-5 sm:px-6 ${isFullscreen ? "min-h-0 flex-1" : "max-h-[70vh]"}`}
+      >
         <GuideContent guideId={guideId} />
       </div>
 
       {guideId === "diagram" && (
         <p className="border-t border-zinc-800/80 px-4 py-2.5 text-[11px] text-zinc-500 sm:px-6">
-          D2 and Mermaid blocks render as diagrams in your browser. Other code
-          blocks stay as plain code.
+          D2 and Mermaid blocks show their source. Use Render diagram on a
+          block to draw it in your browser. Other code blocks stay as plain
+          code.
         </p>
       )}
     </section>
