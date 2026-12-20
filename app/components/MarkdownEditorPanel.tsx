@@ -81,6 +81,15 @@ type DraftTarget = "source" | "translated";
 const LOAD_BUTTON_CLASS =
   "inline-flex items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/5 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:border-cyan-400/70 hover:bg-cyan-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-40";
 
+const DRAFT_ACTION_BUTTON_CLASS =
+  "inline-flex items-center justify-center rounded-full border border-zinc-700/80 bg-zinc-950/50 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-40";
+
+const CONFIRM_BUTTON_CLASS =
+  "rounded-full border border-amber-400/50 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300";
+
+const CANCEL_BUTTON_CLASS =
+  "rounded-full px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
+
 const APPLY_BUTTON_CLASS =
   "inline-flex items-center justify-center rounded-full bg-linear-to-r from-cyan-400 via-cyan-500 to-teal-400 px-6 py-2 text-sm font-bold text-zinc-950 shadow-[0_0_24px_-8px_rgba(34,211,238,0.75)] transition-all hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
 
@@ -95,6 +104,25 @@ function ChevronIcon({ open }: { open: boolean }) {
       className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
     >
       <path strokeLinecap="round" strokeLinejoin="round" d="M6 15l6-6 6 6" />
+    </svg>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className="mt-0.5 size-4 shrink-0"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 9v4m0 4h.01M10.3 4.3 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.7 4.3a1.9 1.9 0 0 0-3.4 0Z"
+      />
     </svg>
   );
 }
@@ -118,6 +146,11 @@ function TerminalIcon() {
   );
 }
 
+type DraftAction =
+  | { kind: "unload" }
+  | { kind: "reload" }
+  | { kind: "load"; target: DraftTarget };
+
 export default function MarkdownEditorPanel({
   source,
   translated,
@@ -127,19 +160,89 @@ export default function MarkdownEditorPanel({
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null);
+  // Snapshot the textarea value when the draft was loaded or last applied so
+  // edits and outside changes to the textarea can be told apart.
+  const [loadedValue, setLoadedValue] = useState("");
+  const [pendingAction, setPendingAction] = useState<DraftAction | null>(null);
+
+  const currentValue =
+    draftTarget === "source"
+      ? source
+      : draftTarget === "translated"
+        ? translated
+        : "";
+  const isDirty = draftTarget !== null && draft !== loadedValue;
+  const isStale = draftTarget !== null && currentValue !== loadedValue;
+
+  function loadDraft(target: DraftTarget) {
+    const value = target === "source" ? source : translated;
+    setDraft(value);
+    setLoadedValue(value);
+    setDraftTarget(target);
+    setPendingAction(null);
+  }
+
+  function unloadDraft() {
+    setDraft("");
+    setLoadedValue("");
+    setDraftTarget(null);
+    setPendingAction(null);
+  }
 
   function handleLoad(target: DraftTarget) {
-    setDraft(target === "source" ? source : translated);
-    setDraftTarget(target);
+    if (isDirty) {
+      setPendingAction({ kind: "load", target });
+      return;
+    }
+    loadDraft(target);
+  }
+
+  function handleReload() {
+    if (draftTarget === null) return;
+    if (isDirty) {
+      setPendingAction({ kind: "reload" });
+      return;
+    }
+    const value = draftTarget === "source" ? source : translated;
+    setDraft(value);
+    setLoadedValue(value);
+  }
+
+  function handleUnload() {
+    if (isDirty) {
+      setPendingAction({ kind: "unload" });
+      return;
+    }
+    unloadDraft();
+  }
+
+  function confirmPendingAction() {
+    if (pendingAction === null) return;
+    if (pendingAction.kind === "unload") {
+      unloadDraft();
+    } else if (pendingAction.kind === "reload") {
+      if (draftTarget !== null) {
+        const value = draftTarget === "source" ? source : translated;
+        setDraft(value);
+        setLoadedValue(value);
+      }
+      setPendingAction(null);
+    } else {
+      loadDraft(pendingAction.target);
+    }
   }
 
   function handleApply() {
     if (draftTarget === null || isDisabled) return;
     onApply(draftTarget, draft);
+    // Applying makes the draft the new textarea value.
+    setLoadedValue(draft);
+    setPendingAction(null);
   }
 
   const handleDraftChange = useCallback((value: string) => {
     setDraft(value ?? "");
+    setPendingAction(null);
   }, []);
 
   // Keep Ctrl/Cmd+Enter inside the draft editor from reaching any outer
@@ -156,6 +259,24 @@ export default function MarkdownEditorPanel({
       : draftTarget === "translated"
         ? "Translated"
         : null;
+
+  const pendingMessage =
+    pendingAction === null
+      ? null
+      : pendingAction.kind === "unload"
+        ? "Unload this draft? Unsaved edits will be lost."
+        : pendingAction.kind === "reload"
+          ? `Reload from ${targetLabel ?? "the textarea"} Markdown? Unsaved draft edits will be lost.`
+          : `Load ${pendingAction.target === "source" ? "Source" : "Translated"} Markdown? Unsaved draft edits will be lost.`;
+
+  const pendingConfirmLabel =
+    pendingAction === null
+      ? null
+      : pendingAction.kind === "unload"
+        ? "Discard & Unload"
+        : pendingAction.kind === "reload"
+          ? "Discard & Reload"
+          : "Discard & Load";
 
   return (
     <section
@@ -217,7 +338,66 @@ export default function MarkdownEditorPanel({
                 Editing {targetLabel} Markdown
               </span>
             )}
+            {draftTarget !== null && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleReload}
+                  disabled={!isDirty && !isStale}
+                  aria-label={`Reload draft from ${targetLabel} Markdown`}
+                  className={DRAFT_ACTION_BUTTON_CLASS}
+                >
+                  Reload
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUnload}
+                  aria-label="Unload draft"
+                  className={DRAFT_ACTION_BUTTON_CLASS}
+                >
+                  Unload
+                </button>
+              </>
+            )}
           </div>
+
+          {pendingMessage !== null && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+            >
+              <span>{pendingMessage}</span>
+              <span className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={confirmPendingAction}
+                  className={CONFIRM_BUTTON_CLASS}
+                >
+                  {pendingConfirmLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingAction(null)}
+                  className={CANCEL_BUTTON_CLASS}
+                >
+                  Cancel
+                </button>
+              </span>
+            </div>
+          )}
+
+          {isStale && pendingAction === null && (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+            >
+              <AlertIcon />
+              <span>
+                {targetLabel} Markdown changed outside this draft. Reload to
+                load the latest text, or Apply to replace it with your draft.
+              </span>
+            </p>
+          )}
 
           {draftTarget === null ? (
             <p className="rounded-xl border border-dashed border-zinc-700/80 bg-zinc-950/40 px-4 py-6 text-center text-sm text-zinc-500">
